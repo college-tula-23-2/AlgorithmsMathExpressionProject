@@ -176,8 +176,7 @@ void MathExpression::PostfixCreate()
 		if (powerOperators.find(symbol) != std::string::npos)
 		{
 			while (!operatorsStack.empty()
-				&& (this->functions.contains(operatorsStack.top()) ||
-					this->powerOperators.find())
+				&& this->functions.contains(operatorsStack.top()))
 			{
 				postfixExpression.append(operatorsStack.top());
 				operatorsStack.pop();
@@ -228,5 +227,89 @@ void MathExpression::PostfixCreate()
 		postfixExpression.append(operatorsStack.top());
 		operatorsStack.pop();
 	}
+}
+
+double MathExpression::PostficCalculate()
+{
+	std::stack<double> numbersStack;
+	std::string operators = this->powerOperators
+							+ this->multiplexOperators
+							+ this->additiveOperators;
+	size_t position{};
+	while (position < this->postfixExpression.length())
+	{
+		char symbol = this->postfixExpression[position];
+
+		// numbers
+		if (isdigit(symbol) || symbol == '.' || symbol == '~')
+		{
+			std::string number;
+
+			bool isNegative;
+			if(isNegative = (symbol == '~'))
+				symbol = this->postfixExpression[++position];
+
+			while (symbol != '#')
+			{
+				number.push_back(symbol);
+				symbol = this->postfixExpression[++position];
+			}
+
+			double value = stod(number);
+			if (isNegative) value = -value;
+
+			numbersStack.push(value);
+			position++;
+			continue;
+		}
+
+		// operators
+		if (operators.find(symbol) != std::string::npos)
+		{
+			double operand_right{ numbersStack.top() };
+			numbersStack.pop();
+			double operand_left{ numbersStack.top() };
+			numbersStack.pop();
+
+			double result;
+
+			switch (symbol)
+			{
+			case '^': result = pow(operand_left, operand_right); break;
+			case '/': result = operand_left / operand_right; break;
+			case '*': result = operand_left * operand_right; break;
+			case '-': result = operand_left - operand_right; break;
+			case '+': result = operand_left + operand_right; break;
+			}
+
+			numbersStack.push(result);
+			position++;
+			continue;
+		}
+
+		// functions
+		if (isalpha(symbol))
+		{
+			std::string function{ "" };
+			while (isalpha(symbol))
+			{
+				function.push_back(symbol);
+				symbol = this->postfixExpression[++position];
+			}
+
+			double operand{ numbersStack.top() };
+			numbersStack.pop();
+
+			if (function == "sin")
+				numbersStack.push(sin(operand));
+			if (function == "cos")
+				numbersStack.push(cos(operand));
+			if (function == "tg")
+				numbersStack.push(tan(operand));
+			if (function == "sqrt")
+				numbersStack.push(sqrt(operand));
+		}
+	}
+	return numbersStack.top();
 }
 

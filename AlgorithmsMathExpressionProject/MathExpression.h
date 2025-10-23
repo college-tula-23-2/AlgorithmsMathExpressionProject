@@ -42,6 +42,7 @@ public:
 
 	size_t CheckedBrackets();
 	void PostfixCreate();
+	double PostficCalculate();
 
 };
 
